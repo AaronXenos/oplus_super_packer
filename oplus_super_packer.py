@@ -1,6 +1,7 @@
 import os
 import json
 import sys
+import shlex
 import shutil
 import argparse
 import subprocess
@@ -8,7 +9,7 @@ import subprocess
 import colorama
 colorama.init(autoreset=True)
 
-VERSION_STRING = 'v1.0.0'
+VERSION_STRING = 'v1.0.1'
 DEBUG_ENABLED = False
 
 
@@ -51,9 +52,9 @@ def align_up(n: int, align_size: int = 4096) -> int:
     return (n + align_size - 1) & ~(align_size - 1)
 
 
-def exe_cmd(cmd: str) -> None:
+def exe_cmd(cmd: list[str]) -> None:
     try:
-        msg_info(f'EXEC CMD: {cmd}')
+        msg_info(f'EXEC CMD: {shlex.join(cmd)}')
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
             msg_error(f'EXEC stderr: \n{result.stderr}')
@@ -183,15 +184,19 @@ def super_packer(args: argparse.Namespace) -> None:
     super_meta_path = sd['super_meta']['path']
     metadata_size = sd['super_meta']['size']
     metadata_slots = arg_mslots
-    lpmake_cmd.append(f'--metadata-size {metadata_size}')
-    lpmake_cmd.append(f'--metadata-slots {metadata_slots}')
+    lpmake_cmd.append('--metadata-size')
+    lpmake_cmd.append(str(metadata_size))
+    lpmake_cmd.append('--metadata-slots')
+    lpmake_cmd.append(str(metadata_slots))
 
     # ========================== set block device ==========================
     block_size = int(sd['block_devices'][0]['block_size'])
-    lpmake_cmd.append(f'--block-size {block_size}')
+    lpmake_cmd.append('--block-size')
+    lpmake_cmd.append(str(block_size))
     device_size = sd['block_devices'][0]['size']
     device_aligment = sd["block_devices"][0]["alignment"]
-    lpmake_cmd.append(f'--device super:{device_size}:{device_aligment}')
+    lpmake_cmd.append('--device')
+    lpmake_cmd.append(f'super:{device_size}:{device_aligment}')
 
     # ============================ add groups ==============================
     groups = set()
@@ -199,7 +204,8 @@ def super_packer(args: argparse.Namespace) -> None:
         group_name = group['name']
         if group_name != 'default':
             maximum_size = group['maximum_size']
-            lpmake_cmd.append(f'--group {group_name}:{maximum_size}')
+            lpmake_cmd.append('--group')
+            lpmake_cmd.append(f'{group_name}:{maximum_size}')
             groups.add(group_name)
     groups = list(groups)
 
@@ -234,7 +240,7 @@ def super_packer(args: argparse.Namespace) -> None:
             if path_exists(part_path) and is_sparse_image(part_path):
                 if not DEBUG_ENABLED:
                     print()
-                exe_cmd(f'simg2img {part_path} {raw_image_path}')
+                exe_cmd(['simg2img', part_path, raw_image_path])
             else:
                 raw_image_path = part_path
 
@@ -268,22 +274,25 @@ def super_packer(args: argparse.Namespace) -> None:
                     sys.exit(-1)
 
             # ==================== append lpmake cmd =======================
-            cmd_a = f'--partition {part_name}:readonly:{final_size}:{group_name} --image {part_name}={raw_image_path}'
-            lpmake_cmd.append(cmd_a)
+            lpmake_cmd.extend([
+                '--partition', f'{part_name}:readonly:{final_size}:{group_name}',
+                '--image', f'{part_name}={raw_image_path}',
+            ])
             # add b partition if abab layout as super_meta.raw
             if arg_abab:
-                cmd_b = f'--partition {part_name[:-1]}b:readonly:0:qti_dynamic_partitions_b'
-                lpmake_cmd.append(cmd_b)
+                lpmake_cmd.extend([
+                    '--partition', f'{part_name[:-1]}b:readonly:0:qti_dynamic_partitions_b',
+                ])
     # generate super.img path
     if pack_mode == 0:
         super_img_path = os.path.join(arg_path, 'IMAGES', 'super.img')
     else:
         super_img_path = os.path.join(arg_fullota, 'super.img')
-    lpmake_cmd.append(f'--output {super_img_path}')
-    msg_warn(' \\\n\t'.join(lpmake_cmd))
+    lpmake_cmd.append('--output')
+    lpmake_cmd.append(super_img_path)
+    msg_warn(shlex.join(lpmake_cmd))
 
-    final_lpmake_cmd = ' '.join(lpmake_cmd)
-    exe_cmd(final_lpmake_cmd)
+    exe_cmd(lpmake_cmd)
 
     # ========================== verify handling ===========================
     print()
