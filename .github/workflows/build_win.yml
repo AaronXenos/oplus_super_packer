@@ -47,7 +47,7 @@ jobs:
         path: dist/oplus_super_packer-${{ env.TAG_NAME }}.zip
 
     - name: Create Release
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         files: dist/oplus_super_packer-${{ env.TAG_NAME }}.zip
       env:
