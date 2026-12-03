@@ -6,7 +6,7 @@
 
 [![Build](https://github.com/AaronXenos/oplus_super_packer/actions/workflows/build_win.yml/badge.svg)](https://github.com/AaronXenos/oplus_super_packer/actions/workflows/build_win.yml)
 [![Latest Release](https://img.shields.io/github/v/release/AaronXenos/oplus_super_packer)](https://github.com/AaronXenos/oplus_super_packer/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-red.svg)](LICENSE)
 
 
 
@@ -14,7 +14,12 @@ A small helper to rebuild `super.img` for OPlus/OPPO/OnePlus firmware drops. It 
 
 ## Partition tools origin
 
-The bundled `partition_tools` folder is built from [Rprop’s aosp15_partition_tools patch](https://github.com/Rprop/aosp15_partition_tools). Use `--binpath partition_tools` (default when bundled) to pick up the included `lpmake` and `simg2img`.
+The bundled `partition_tools` folder is built from [Rprop’s aosp15_partition_tools patch](https://github.com/Rprop/aosp15_partition_tools) (derived from AOSP, licensed under the [Apache License 2.0](LICENSE)). Use `--binpath partition_tools` (default when bundled) to pick up the included `lpmake` and `simg2img`.
+
+- **Used directly by `oplus_super_packer.py`**:
+  - `simg2img`: converts sparse partition images into raw images when needed before packing.
+  - `lpmake`: builds `super.img` from the `groups` and `partitions` layout defined in `super_def.json` (supporting Virtual A/B, `--metadata-slots` for ABAB layouts, and `--sparse` output).
+- **Also bundled in `partition_tools/`**: `lpadd`, `lpdumps`, `lpunpack`, `img2simg`, `ext2simg`, and `append2simg` (available for manual inspection or image conversion, not invoked by the script).
 
 ## Requirements
 

@@ -37,7 +37,7 @@ jobs:
 
     - name: Package zip
       run: >-
-        Compress-Archive -Path "dist/oplus_super_packer.exe","partition_tools"
+        Compress-Archive -Path "dist/oplus_super_packer.exe","partition_tools","LICENSE"
         -DestinationPath "dist/oplus_super_packer-${{ env.TAG_NAME }}.zip" -Force
 
     - name: Upload Artifact
